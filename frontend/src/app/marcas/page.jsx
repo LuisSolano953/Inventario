@@ -102,7 +102,7 @@ export default function MarcasPage() {
     }
     setDeleteLoading(true);
     try {
-      await api.del(`/marcas/${deleteTarget.id}`);
+      await api.delete(`/marcas/${deleteTarget.id}`);
       toast.success("Marca eliminada");
       setDeleteTarget(null);
       fetchData();

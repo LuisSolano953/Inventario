@@ -88,17 +88,25 @@ export default function ProveedoresPage() {
     fetchData();
   };
 
-  const handleDelete = async () => {
-    if (!deleteTarget) return;
-    setDeleteLoading(true);
-    await api.del(`/proveedores/${deleteTarget.id}`);
-        error = null;
-    setDeleteLoading(false);
-    if (error) { toast.error('Error al eliminar'); return; }
-    toast.success('Proveedor eliminado');
+const handleDelete = async () => {
+  if (!deleteTarget) return;
+
+  setDeleteLoading(true);
+
+  try {
+    await api.delete(`/proveedores/${deleteTarget.id}`);
+
+    toast.success("Proveedor eliminado");
     setDeleteTarget(null);
-    fetchData();
-  };
+
+    await fetchData();
+  } catch (err) {
+    toast.error(err.message || "Error al eliminar proveedor");
+  } finally {
+    setDeleteLoading(false);
+  }
+};
+
 
   const columns = [
     {
@@ -197,6 +205,7 @@ export default function ProveedoresPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
               label="Teléfono"
+              type="number"
               value={form.telefono}
               onChange={(e) => setForm({ ...form, telefono: e.target.value })}
               placeholder="Número de teléfono"

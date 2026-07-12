@@ -53,7 +53,7 @@ export const api = {
   deleteCategory: (id) => request(`/categorias/${id}`, { method: "DELETE" }),
 
   // Optional products helper (kept for other pages)
-  getProducts: () => request('/products')
+  getProducts: () => request('/productos')
 };
 
 // Named exports for backward compatibility
