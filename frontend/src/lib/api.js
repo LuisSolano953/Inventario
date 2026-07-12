@@ -44,7 +44,7 @@ export const api = {
   patch: (path, payload) => request(path, { method: "PATCH", body: payload }),
 
   /** DELETE */
-  del: (path) => request(path, { method: "DELETE" }),
+  delete: (path) => request(path, { method: "DELETE" }),
 
   // Categorías helpers
   getCategories: () => request('/categorias'),

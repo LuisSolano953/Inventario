@@ -1,4 +1,4 @@
-
+import { v4 as uuidv4 } from 'uuid';
 import express from "express";
 import { v4 as uuid } from "uuid";
 import cors from "cors";
@@ -78,16 +78,29 @@ app.get("/api/dashboard", async (req, res) => {
         });
     }
 });
-app.get("/api/products", async (req, res) => {
-    try {
-        const [rows] = await pool.query(
-            "SELECT * FROM productos LIMIT 10"
-        );
-        res.json(rows);
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ error: "Database error" });
-    }
+app.get('/api/productos', async (req, res) => {
+  try {
+
+    const [rows] = await pool.query(`
+      SELECT
+        p.*,
+        c.nombre AS categoria,
+        m.nombre AS marca
+      FROM productos p
+      LEFT JOIN categoria c
+        ON c.id = p.categoria_id
+      LEFT JOIN marcas m
+        ON m.id = p.marca_id
+      ORDER BY p.nombre
+    `);
+
+    console.log(rows);
+
+    res.json(rows);
+
+  } catch (err) {
+    handleError(res, err);
+  }
 });
 // ==== CRUD routes ==== //
 // Helper for error handling
@@ -157,38 +170,137 @@ app.delete('/api/marcas/:id', async (req, res) => {
     res.json({ success: true });
   } catch (err) { handleError(res, err); }
 });
-// ---- Productos ----
-app.get('/api/productos', async (req, res) => {
+// ---- Ensure productos table has required columns ----
+(async () => {
   try {
-    const [rows] = await pool.query(`
-      SELECT p.*, c.nombre AS categoria, m.nombre AS marca
-      FROM productos p
-      LEFT JOIN categorias c ON p.categoria_id = c.id
-      LEFT JOIN marcas m ON p.marca_id = m.id
-    `);
-    res.json(rows);
-  } catch (err) { handleError(res, err); }
-});
+    await pool.query('ALTER TABLE productos ADD COLUMN precio_compra DECIMAL(10,2) NOT NULL DEFAULT 0');
+  } catch (e) { /* column may already exist */ }
+  try {
+    await pool.query('ALTER TABLE productos ADD COLUMN precio_venta DECIMAL(10,2) NOT NULL DEFAULT 0');
+  } catch (e) { /* column may already exist */ }
+  try {
+    await pool.query('ALTER TABLE productos ADD COLUMN stock_actual INT NOT NULL DEFAULT 0');
+  } catch (e) { /* column may already exist */ }
+})();
+
 app.post('/api/productos', async (req, res) => {
+  console.log(req.body);
   try {
-    const { nombre, marca_id, categoria_id, precio, stock, estado } = req.body;
-    const [result] = await pool.query(
-      'INSERT INTO productos (nombre, marca_id, categoria_id, precio, stock, estado) VALUES (?, ?, ?, ?, ?, ?)',
-      [nombre, marca_id, categoria_id, precio, stock, estado]
-    );
-    res.json({ id: result.insertId, nombre, marca_id, categoria_id, precio, stock, estado });
-  } catch (err) { handleError(res, err); }
+
+    const {
+  codigo,
+  nombre,
+  descripcion,
+  marca_id,
+  categoria_id,
+  precio_compra,
+  precio_venta,
+  stock_actual,
+  estado
+} = req.body;
+
+    const id = uuidv4();
+
+    await pool.query(`
+    INSERT INTO productos (
+        id,
+        codigo,
+        nombre,
+        descripcion,
+        marca_id,
+        categoria_id,
+        precio_compra,
+        precio_venta,
+        stock_actual,
+        estado
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `,[
+        id,
+        codigo,
+        nombre,
+        descripcion,
+        marca_id || null,
+        categoria_id || null,
+        precio_compra || 0,
+        precio_venta || 0,
+        stock_actual || 0,
+        estado
+    ]);
+
+    res.json({
+      id,
+      codigo,
+      nombre,
+      marca_id,
+      categoria_id,
+      precio_compra,
+      precio_venta,
+      stock_actual,
+      estado
+    });
+
+  } catch(err){
+    handleError(res, err);
+  }
 });
 app.put('/api/productos/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const { nombre, marca_id, categoria_id, precio, stock, estado } = req.body;
-    await pool.query(
-      'UPDATE productos SET nombre = ?, marca_id = ?, categoria_id = ?, precio = ?, stock = ?, estado = ? WHERE id = ?',
-      [nombre, marca_id, categoria_id, precio, stock, estado, id]
-    );
-    res.json({ id, nombre, marca_id, categoria_id, precio, stock, estado });
-  } catch (err) { handleError(res, err); }
+
+    const {
+        codigo,
+        nombre,
+        descripcion,
+        marca_id,
+        categoria_id,
+        precio_compra,
+        precio_venta,
+        stock_actual,
+        estado
+    } = req.body;
+
+    await pool.query(`
+    UPDATE productos
+    SET
+        codigo=?,
+        nombre=?,
+        descripcion=?,
+        marca_id=?,
+        categoria_id=?,
+        precio_compra=?,
+        precio_venta=?,
+        stock_actual=?,
+        estado=?
+    WHERE id=?
+    `,[
+        codigo,
+        nombre,
+        descripcion,
+        marca_id || null,
+        categoria_id || null,
+        precio_compra || 0,
+        precio_venta || 0,
+        stock_actual || 0,
+        estado,
+        id
+    ]);
+
+    res.json({
+      id,
+      codigo,
+      nombre,
+      marca_id,
+      categoria_id,
+      precio_compra: precio_compra || 0,
+      precio_venta: precio_venta || 0,
+      stock_actual: stock_actual || 0,
+      estado
+    });
+
+  } catch (err) {
+    handleError(res, err);
+  }
 });
 app.delete('/api/productos/:id', async (req, res) => {
   try {
@@ -305,6 +417,25 @@ app.put('/api/movimientos/:id', async (req, res) => {
 app.delete('/api/movimientos/:id', async (req, res) => {
   try { const { id } = req.params; await pool.query('DELETE FROM movimientos WHERE id = ?', [id]); res.json({ success: true }); } catch (err) { handleError(res, err); }
 });
+
+app.get('/api/detalle_movimiento/count', async (req, res) => {
+  try {
+    const { producto_id } = req.query;
+
+    const [rows] = await pool.query(
+      `SELECT COUNT(*) AS count
+       FROM detalle_movimiento
+       WHERE producto_id = ?`,
+      [producto_id]
+    );
+
+    res.json(rows[0]);
+
+  } catch (err) {
+    handleError(res, err);
+  }
+}); 
+
 // ---- Detalle Movimiento ----
 app.get('/api/detalle_movimiento', async (req, res) => {
   try { const [rows] = await pool.query('SELECT * FROM detalle_movimiento'); res.json(rows); } catch (err) { handleError(res, err); }

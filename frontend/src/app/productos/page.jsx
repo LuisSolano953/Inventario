@@ -49,6 +49,7 @@ export default function ProductosPage() {
     setLoading(true);
     try {
       const result = await api.get('/productos');
+      console.log(result);
       // Simple client‑side filters (maintain previous behavior)
       let filtered = result;
       if (search) filtered = filtered.filter(r => r.nombre.toLowerCase().includes(search.toLowerCase()) || (r.codigo && r.codigo.toLowerCase().includes(search.toLowerCase())));
@@ -75,8 +76,9 @@ export default function ProductosPage() {
               const load = async () => {
                 await fetchData();
               };
-                
-            }, );
+              load();
+              
+            }, [fetchData]);
 
             useEffect(() => {
             const load = async () => {
@@ -315,18 +317,15 @@ export default function ProductosPage() {
             <Input
               label="Precio de compra"
               type="number"
-              step="0.01"
               value={form.precio_compra}
               onChange={(e) => setForm({ ...form, precio_compra: e.target.value })}
-              placeholder="0.00"
+              
             />
             <Input
               label="Precio de venta"
-              type="number"
-              step="0.01"
+              type="number" 
               value={form.precio_venta}
-              onChange={(e) => setForm({ ...form, precio_venta: e.target.value })}
-              placeholder="0.00"
+              onChange={(e) => setForm({ ...form, precio_venta: e.target.value })}      
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
