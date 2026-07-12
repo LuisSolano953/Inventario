@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, useCallback } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
-import { supabase } from "../../lib/supabase";
+import { api } from '@/lib/api';
 import { useToast } from "../../components/ui/Toats.jsx";
 import PageHeader from '../../components/shared/page-header.jsx';
 import SearchBar from '../../components/ui/SearchBar.jsx';
@@ -28,11 +28,12 @@ export default function CategoriasPage() {
 
   const fetchData = useCallback(async () => {
     setLoading(true);
-    let query = supabase.from('categorias').select('*').order('nombre', { ascending: true });
-    if (search) query = query.ilike('nombre', `%${search}%`);
-    const { data: result, error } = await query;
-    if (error) toast.error('Error al cargar categorías');
-    else setData(result || []);
+    const result = await api.getCategories();
+    // Simple client‑side search
+    const filtered = search
+      ? result.filter((c) => c.nombre.toLowerCase().includes(search.toLowerCase()))
+      : result;
+    setData(filtered);
     setLoading(false);
   }, [search, toast]);
 
@@ -60,8 +61,13 @@ export default function CategoriasPage() {
     setSaving(true);
     const payload = { nombre: form.nombre.trim(), descripcion: form.descripcion.trim() || null };
     let error;
-    if (editing) ({ error } = await supabase.from('categorias').update(payload).eq('id', editing.id));
-    else ({ error } = await supabase.from('categorias').insert(payload));
+    if (editing) {
+      const { error: err } = await api.updateCategory(editing.id, payload);
+      error = err;
+    } else {
+      const { error: err } = await api.createCategory(payload);
+      error = err;
+    }
     setSaving(false);
     if (error) { toast.error('Error al guardar'); return; }
     toast.success(editing ? 'Categoría actualizada' : 'Categoría creada');
@@ -70,11 +76,10 @@ export default function CategoriasPage() {
   };
 
   const handleDeleteClick = async (row) => {
-    const { count } = await supabase
-      .from('productos')
-      .select('id', { count: 'exact', head: true })
-      .eq('categoria_id', row.id);
-    setProductCount(count || 0);
+    // Count products belonging to this category via API
+    const allProducts = await api.getProducts();
+    const count = allProducts.filter(p => p.categoria_id === row.id).length;
+    setProductCount(count);
     setDeleteTarget(row);
   };
 
@@ -86,7 +91,7 @@ export default function CategoriasPage() {
       return;
     }
     setDeleteLoading(true);
-    const { error } = await supabase.from('categorias').delete().eq('id', deleteTarget.id);
+    const { error } = await api.deleteCategory(deleteTarget.id);
     setDeleteLoading(false);
     if (error) { toast.error('Error al eliminar'); return; }
     toast.success('Categoría eliminada');

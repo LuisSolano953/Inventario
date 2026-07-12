@@ -1,12 +1,19 @@
 /** @type {import('tailwindcss').Config} */
-module.exports = {
+export default {
   content: [
-    "./src/pages/**/*.{js,jsx,ts,tsx}",
-    "./src/components/**/*.{js,jsx,ts,tsx}",
-    "./src/app/**/*.{js,jsx,ts,tsx}",
+    './src/**/*.{js,jsx,ts,tsx}',
+    './src/app/**/*.{js,jsx,ts,tsx}',
+    './src/components/**/*.{js,jsx,ts,tsx}',
+    './src/**/*.{html,js,tsx,jsx,ts}',
   ],
   theme: {
-    extend: {},
+    extend: {
+      colors: {
+        primary: 'hsl(220, 90%, 56%)',
+        secondary: 'hsl(340, 80%, 60%)',
+        accent: 'hsl(45, 90%, 55%)',
+      },
+    },
   },
   plugins: [],
 };

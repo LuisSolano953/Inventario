@@ -11,7 +11,6 @@ import {
   TrendingUp,
   AlertTriangle,
 } from 'lucide-react';
-import { supabase } from '../lib/supabase';
 import Spinner from '../components/ui/Spinner.jsx';
 import StatusBadge from '../components/shared/status-badge.jsx';
 import { formatCurrency } from '../lib/utils.js';
@@ -24,52 +23,30 @@ export default function DashboardPage({ onNavigate }) {
   const [loading, setLoading] = useState(true);
 
   
-  useEffect(() => {
-    (async () => {
-      try {
-        const [prodRes, catRes, marRes, provRes, movRes] = await Promise.all([
-          supabase.from('productos').select('id, estado'),
-          supabase.from('categorias').select('id', { count: 'exact' }),
-          supabase.from('marcas').select('id', { count: 'exact' }),
-          supabase.from('proveedores').select('id', { count: 'exact' }),
-          supabase
-            .from('movimientos')
-            .select(`
-                    id,
-                    tipo,
-                    fecha,
-                    observacion,
-                    usuarios:usuario_id(nombre)
-                  `)
-            .order('created_at', { ascending: false })
-            .limit(8),
-        ]);
+useEffect(() => {
+  const cargarDashboard = async () => {
+    try {
+      const res = await fetch("http://localhost:4000/api/dashboard");
 
-        const totalProductos = prodRes.data?.length || 0;
-        const activos = prodRes.data?.filter((p) => p.estado === 'activo').length || 0;
-
-        const { data: invData } = await supabase.from('inventario_actual').select('*');
-        const totalStock = invData?.reduce((s, p) => s + (p.stock_actual || 0), 0) || 0;
-        const valorInventario = invData?.reduce((s, p) => s + (p.stock_actual || 0) * (p.precio_compra || 0), 0) || 0;
-        const low = invData?.filter((p) => (p.stock_actual || 0) <= 5 && p.estado === 'activo').slice(0, 6) || [];
-
-        setStats({
-          productos: totalProductos,
-          activos,
-          inactivos: totalProductos - activos,
-          categorias: catRes.count || 0,
-          marcas: marRes.count || 0,
-          proveedores: provRes.count || 0,
-          totalStock,
-          valorInventario,
-        });
-        setRecent(movRes.data || []);
-        setLowStock(low);
-      } finally {
-        setLoading(false);
+      if (!res.ok) {
+        throw new Error("Error al cargar el dashboard");
       }
-    })();
-  }, []);
+
+      const data = await res.json();
+
+      setStats(data.stats);
+      setRecent(data.recent);
+      setLowStock(data.lowStock);
+
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  cargarDashboard();
+}, []);
 
   if (loading) return <Spinner size={36} className="py-20" />;
 

@@ -2,7 +2,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Pencil, Trash2, Package } from 'lucide-react';
 import { supabase } from '../../lib/supabase.js';
-import { useToast } from "@/src/components/ui/Toats.jsx";
+import { useToast} from "../../components/ui/Toats.jsx";
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import SearchBar from '../../components/ui/SearchBar.jsx';
 import Select from '../../components/ui/Select.jsx';

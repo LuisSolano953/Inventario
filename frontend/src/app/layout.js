@@ -1,8 +1,8 @@
 "use client";
 
-import { AuthProvider } from "../lib/auth";
+import { AuthProvider } from "../lib/auth.jsx";
 import "./globals.css";
-import { ToastProvider } from "../components/ui/Toats";
+import { ToastProvider } from "../components/ui/Toats.jsx";
 import Sidebar from "../components/ui/sidebar";
 
 export default function RootLayout({ children }) {
