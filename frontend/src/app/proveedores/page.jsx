@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, useCallback } from 'react';
 import { Pencil, Trash2, Phone, Mail, MapPin } from 'lucide-react';
-import { supabase } from '../../lib/supabase.js';
+import { api } from '../../lib/api.js';
 import { useToast } from "../../components/ui/Toats";
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import SearchBar from '../../components/ui/SearchBar.jsx';
@@ -10,8 +10,6 @@ import Modal from '../../components/ui/Modal.jsx';
 import Input from '../../components/ui/Input.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
-
-
 
 const emptyForm = { nombre: '', contacto: '', telefono: '', email: '', direccion: '' };
 
@@ -26,15 +24,20 @@ export default function ProveedoresPage() {
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
-  const [hasShownLoadError, setHasShownLoadError] = useState(false);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
-    let query = supabase.from('proveedores').select('*').order('nombre', { ascending: true });
-    if (search) query = query.or(`nombre.ilike.%${search}%,contacto.ilike.%${search}%`);
-    const { data: result, error } = await query;
-    if (error) toast.error('Error al cargar proveedores');
-    else setData(result || []);
+    try {
+      const result = await api.get('/proveedores');
+      let rows = result || [];
+      if (search) {
+        const term = search.toLowerCase();
+        rows = rows.filter(r => (r.nombre && r.nombre.toLowerCase().includes(term)) || (r.contacto && r.contacto.toLowerCase().includes(term)));
+      }
+      setData(rows);
+    } catch (error) {
+      toast.error('Error al cargar proveedores');
+    }
     setLoading(false);
   }, [search, toast]);
 
@@ -71,8 +74,13 @@ export default function ProveedoresPage() {
       direccion: form.direccion.trim() || null,
     };
     let error;
-    if (editing) ({ error } = await supabase.from('proveedores').update(payload).eq('id', editing.id));
-    else ({ error } = await supabase.from('proveedores').insert(payload));
+    if (editing) {
+        await api.put(`/proveedores/${editing.id}`, payload);
+        error = null;
+      } else {
+        await api.post('/proveedores', payload);
+        error = null;
+      }
     setSaving(false);
     if (error) { toast.error('Error al guardar'); return; }
     toast.success(editing ? 'Proveedor actualizado' : 'Proveedor creado');
@@ -83,7 +91,8 @@ export default function ProveedoresPage() {
   const handleDelete = async () => {
     if (!deleteTarget) return;
     setDeleteLoading(true);
-    const { error } = await supabase.from('proveedores').delete().eq('id', deleteTarget.id);
+    await api.del(`/proveedores/${deleteTarget.id}`);
+        error = null;
     setDeleteLoading(false);
     if (error) { toast.error('Error al eliminar'); return; }
     toast.success('Proveedor eliminado');
@@ -103,7 +112,7 @@ export default function ProveedoresPage() {
       key: 'telefono',
       label: 'Teléfono',
       render: (row) => row.telefono
-        ? <span className="flex items-center gap-1.5"><Phone className="w-3.5 h-3.5 text-gray-400" />{row.telefono}</span>
+        ? <span className="flex items-center gap-1.5"><Phone  className="w-3.5 h-3.5 text-gray-400" />{row.telefono}</span>
         : <span className="text-gray-400">—</span>,
     },
     {

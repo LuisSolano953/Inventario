@@ -117,7 +117,7 @@ app.get('/api/marcas', async (req, res) => {
 app.post("/api/marcas", async (req, res) => {
     try {
 
-        console.log("BODY:", req.body);
+        console.log('POST /api/marcas body:', req.body);
 
         const { nombre, descripcion } = req.body;
 
@@ -160,11 +160,12 @@ app.delete('/api/marcas/:id', async (req, res) => {
 // ---- Productos ----
 app.get('/api/productos', async (req, res) => {
   try {
-    const { marca_id } = req.query;
-    let sql = 'SELECT * FROM productos';
-    const params = [];
-    if (marca_id) { sql += ' WHERE marca_id = ?'; params.push(marca_id); }
-    const [rows] = await pool.query(sql, params);
+    const [rows] = await pool.query(`
+      SELECT p.*, c.nombre AS categoria, m.nombre AS marca
+      FROM productos p
+      LEFT JOIN categorias c ON p.categoria_id = c.id
+      LEFT JOIN marcas m ON p.marca_id = m.id
+    `);
     res.json(rows);
   } catch (err) { handleError(res, err); }
 });
@@ -196,15 +197,21 @@ app.delete('/api/productos/:id', async (req, res) => {
     res.json({ success: true });
   } catch (err) { handleError(res, err); }
 });
-// ---- Categorias ----
+
+
+
+
 app.get('/api/categorias', async (req, res) => {
   try { const [rows] = await pool.query('SELECT * FROM categoria'); res.json(rows); } catch (err) { handleError(res, err); }
 });
 app.post('/api/categorias', async (req, res) => {
   try {
+    console.log('POST /api/categorias body:', req.body);
     const { nombre, descripcion } = req.body;
-    const [result] = await pool.query('INSERT INTO categoria (nombre, descripcion) VALUES (?, ?)', [nombre, descripcion]);
-    res.json({ id: result.insertId, nombre, descripcion });
+    const id = uuid(); // generate UUID for primary key
+    console.log('Inserting categoria with id:', id);
+    const [result] = await pool.query('INSERT INTO categoria (id, nombre, descripcion) VALUES (?, ?, ?)', [id, nombre, descripcion]);
+    res.json({ id, nombre, descripcion });
   } catch (err) { handleError(res, err); }
 });
 app.put('/api/categorias/:id', async (req, res) => {
@@ -218,25 +225,39 @@ app.put('/api/categorias/:id', async (req, res) => {
 app.delete('/api/categorias/:id', async (req, res) => {
   try { const { id } = req.params; await pool.query('DELETE FROM categoria WHERE id = ?', [id]); res.json({ success: true }); } catch (err) { handleError(res, err); }
 });
-// ---- Proveedores ----
-app.get('/api/proveedores', async (req, res) => {
-  try { const [rows] = await pool.query('SELECT * FROM proveedores'); res.json(rows); } catch (err) { handleError(res, err); }
-});
+
+
 app.post('/api/proveedores', async (req, res) => {
   try {
-    const { nombre, contacto } = req.body;
-    const [result] = await pool.query('INSERT INTO proveedores (nombre, contacto) VALUES (?, ?)', [nombre, contacto]);
-    res.json({ id: result.insertId, nombre, contacto });
+    console.log('POST /api/proveedores body:', req.body);
+    const { nombre, contacto, telefono, email, direccion } = req.body;
+    const id = uuid(); // generate UUID
+    console.log('Inserting proveedor with id:', id);
+    const [result] = await pool.query(
+      'INSERT INTO proveedores (id, nombre, contacto, telefono, email, direccion) VALUES (?, ?, ?, ?, ?, ?)',
+      [id, nombre, contacto, telefono, email, direccion]
+    );
+    res.json({ id, nombre, contacto, telefono, email, direccion });
+  } catch (err) {
+    handleError(res, err);
+  }
+});
+app.get('/api/proveedores', async (req, res) => {
+  try {
+    const [rows] = await pool.query('SELECT * FROM proveedores');
+    res.json(rows);
   } catch (err) { handleError(res, err); }
 });
+
 app.put('/api/proveedores/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const { nombre, contacto } = req.body;
-    await pool.query('UPDATE proveedores SET nombre = ?, contacto = ? WHERE id = ?', [nombre, contacto, id]);
-    res.json({ id, nombre, contacto });
+    const { nombre, contacto, telefono, email, direccion } = req.body;
+    await pool.query('UPDATE proveedores SET nombre = ?, contacto = ?, telefono = ?, email = ?, direccion = ? WHERE id = ?', [nombre, contacto, telefono, email, direccion, id]);
+    res.json({ id, nombre, contacto, telefono, email, direccion });
   } catch (err) { handleError(res, err); }
 });
+
 app.delete('/api/proveedores/:id', async (req, res) => {
   try { const { id } = req.params; await pool.query('DELETE FROM proveedores WHERE id = ?', [id]); res.json({ success: true }); } catch (err) { handleError(res, err); }
 });

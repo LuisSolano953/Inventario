@@ -45,11 +45,19 @@ export const api = {
 
   /** DELETE */
   del: (path) => request(path, { method: "DELETE" }),
+
+  // Categorías helpers
+  getCategories: () => request('/categorias'),
+  createCategory: (payload) => request('/categorias', { method: "POST", body: payload }),
+  updateCategory: (id, payload) => request(`/categorias/${id}`, { method: "PUT", body: payload }),
+  deleteCategory: (id) => request(`/categorias/${id}`, { method: "DELETE" }),
+
+  // Optional products helper (kept for other pages)
+  getProducts: () => request('/products')
 };
 
-// Optional convenience – keep the old getProducts example for backward compatibility
-export async function getProducts() {
-  const { data, error } = await api.get("/products");
-  if (error) throw error;
-  return data;
-}
+// Named exports for backward compatibility
+export const getCategories = () => api.getCategories();
+export const createCategory = (payload) => api.createCategory(payload);
+export const updateCategory = (id, payload) => api.updateCategory(id, payload);
+export const deleteCategory = (id) => api.deleteCategory(id);

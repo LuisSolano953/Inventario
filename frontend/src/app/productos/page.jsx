@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, useCallback } from 'react';
 import { Pencil, Trash2, Package } from 'lucide-react';
-import { supabase } from '../../lib/supabase.js';
+import { api } from '../../lib/api.js';
 import { useToast} from "../../components/ui/Toats.jsx";
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import SearchBar from '../../components/ui/SearchBar.jsx';
@@ -47,32 +47,28 @@ export default function ProductosPage() {
 
   const fetchData = useCallback(async () => {
     setLoading(true);
-    let query = supabase
-      .from('inventario_actual')
-      .select('*')
-      .order('nombre', { ascending: true });
-
-    if (search) query = query.or(`nombre.ilike.%${search}%,codigo.ilike.%${search}%`);
-    if (filterCat) query = query.eq('categoria', filterCat);
-    if (filterMarca) query = query.eq('marca', filterMarca);
-    if (filterEstado) query = query.eq('estado', filterEstado);
-
-    const { data: result, error } = await query;
-    if (error) {
-      toast.error('Error al cargar productos');
-    } else {
-      setData(result || []);
+    try {
+      const result = await api.get('/productos');
+      // Simple client‑side filters (maintain previous behavior)
+      let filtered = result;
+      if (search) filtered = filtered.filter(r => r.nombre.toLowerCase().includes(search.toLowerCase()) || (r.codigo && r.codigo.toLowerCase().includes(search.toLowerCase())));
+      if (filterCat) filtered = filtered.filter(r => r.categoria === filterCat);
+      if (filterMarca) filtered = filtered.filter(r => r.marca === filterMarca);
+      if (filterEstado) filtered = filtered.filter(r => r.estado === filterEstado);
+      setData(filtered);
+    } catch (err) {
+      toast.error(err.message || 'Error al cargar productos');
     }
     setLoading(false);
   }, [search, filterCat, filterMarca, filterEstado, toast]);
 
   const fetchAux = useCallback(async () => {
     const [catRes, marRes] = await Promise.all([
-      supabase.from('categorias').select('id, nombre').order('nombre'),
-      supabase.from('marcas').select('id, nombre').order('nombre'),
+      api.get('/categorias'),
+      api.get('/marcas'),
     ]);
-    setCategorias(catRes.data || []);
-    setMarcas(marRes.data || []);
+    setCategorias(catRes || []);
+    setMarcas(marRes || []);
   }, []);
 
       useEffect(() => {
@@ -133,14 +129,14 @@ export default function ProductosPage() {
 
     let error;
     if (editing) {
-      ({ error } = await supabase.from('productos').update(payload).eq('id', editing.id));
+      ({ error } = await api.put(`/productos/${editing.id}`, payload));
     } else {
-      ({ error } = await supabase.from('productos').insert(payload));
+      ({ error } = await api.post('/productos', payload));
     }
 
     setSaving(false);
     if (error) {
-      toast.error(error.message.includes('duplicate') ? 'Ya existe un producto con ese código' : 'Error al guardar');
+      toast.error(error.message?.includes('duplicate') ? 'Ya existe un producto con ese código' : 'Error al guardar');
       return;
     }
     toast.success(editing ? 'Producto actualizado' : 'Producto creado');
@@ -149,10 +145,7 @@ export default function ProductosPage() {
   };
 
   const handleDeleteClick = async (row) => {
-    const { count } = await supabase
-      .from('detalle_movimiento')
-      .select('id', { count: 'exact', head: true })
-      .eq('producto_id', row.id);
+    const { count } = await api.get(`/detalle_movimiento/count?producto_id=${row.id}`);
     setHasMovimientos((count || 0) > 0);
     setDeleteTarget(row);
   };
@@ -162,10 +155,8 @@ export default function ProductosPage() {
     setDeleteLoading(true);
 
     if (hasMovimientos) {
-      const { error } = await supabase
-        .from('productos')
-        .update({ estado: 'inactivo' })
-        .eq('id', deleteTarget.id);
+      const payload = { ...deleteTarget, estado: 'inactivo' };
+      const { error } = await api.put(`/productos/${deleteTarget.id}`, payload);
       setDeleteLoading(false);
       if (error) {
         toast.error('Error al desactivar el producto');
@@ -175,7 +166,7 @@ export default function ProductosPage() {
         fetchData();
       }
     } else {
-      const { error } = await supabase.from('productos').delete().eq('id', deleteTarget.id);
+      const { error } = await api.delete(`/productos/${deleteTarget.id}`);
       setDeleteLoading(false);
       if (error) {
         toast.error('Error al eliminar el producto');
