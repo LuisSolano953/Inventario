@@ -20,11 +20,14 @@ const emptyForm = {
   codigo: '',
   nombre: '',
   descripcion: '',
-  precio_compra: '',
-  precio_venta: '',
   categoria_id: '',
   marca_id: '',
-  estado: 'activo',
+  proveedor_id: '',
+  precio_compra: '',
+  precio_venta: '',
+  stock: 0,
+  stock_minimo: 5,
+  estado: 'activo'
 };
 
 export default function ProductosPage() {
@@ -44,12 +47,12 @@ export default function ProductosPage() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [hasMovimientos, setHasMovimientos] = useState(false);
+  const [proveedores, setProveedores] = useState([]);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
       const result = await api.get('/productos');
-      console.log(result);
       // Simple client‑side filters (maintain previous behavior)
       let filtered = result;
       if (search) filtered = filtered.filter(r => r.nombre.toLowerCase().includes(search.toLowerCase()) || (r.codigo && r.codigo.toLowerCase().includes(search.toLowerCase())));
@@ -64,12 +67,15 @@ export default function ProductosPage() {
   }, [search, filterCat, filterMarca, filterEstado, toast]);
 
   const fetchAux = useCallback(async () => {
-    const [catRes, marRes] = await Promise.all([
+    const [catRes, marRes, provRes] = await Promise.all([
       api.get('/categorias'),
       api.get('/marcas'),
-    ]);
-    setCategorias(catRes || []);
-    setMarcas(marRes || []);
+      api.get('/proveedores'),
+  ]);
+
+  setCategorias(catRes || []);
+  setMarcas(marRes || []);
+  setProveedores(provRes || []);
   }, []);
 
       useEffect(() => {
@@ -94,22 +100,29 @@ export default function ProductosPage() {
     setModalOpen(true);
   };
 
-  const openEdit = (row) => {
+const openEdit = (row) => {
     setEditing(row);
-    const cat = categorias.find((c) => c.nombre === row.categoria);
-    const mar = marcas.find((m) => m.nombre === row.marca);
+
     setForm({
-      codigo: row.codigo || '',
-      nombre: row.nombre || '',
-      descripcion: row.descripcion || '',
-      precio_compra: row.precio_compra?.toString() || '',
-      precio_venta: row.precio_venta?.toString() || '',
-      categoria_id: cat?.id || '',
-      marca_id: mar?.id || '',
-      estado: row.estado || 'activo',
+        codigo: row.codigo || '',
+        nombre: row.nombre || '',
+        descripcion: row.descripcion || '',
+
+        categoria_id: row.categoria_id || '',
+        marca_id: row.marca_id || '',
+        proveedor_id: row.proveedor_id || '',
+
+        precio_compra: row.precio_compra || 0,
+        precio_venta: row.precio_venta || 0,
+
+        stock: row.stock || 0,
+        stock_minimo: row.stock_minimo || 5,
+
+        estado: row.estado || 'activo'
     });
+
     setModalOpen(true);
-  };
+};
 
   const handleSave = async (e) => {
     e?.preventDefault();
@@ -119,15 +132,22 @@ export default function ProductosPage() {
     }
     setSaving(true);
     const payload = {
-      codigo: form.codigo.trim(),
-      nombre: form.nombre.trim(),
-      descripcion: form.descripcion.trim() || null,
-      precio_compra: parseFloat(form.precio_compra) || 0,
-      precio_venta: parseFloat(form.precio_venta) || 0,
-      categoria_id: form.categoria_id || null,
-      marca_id: form.marca_id || null,
-      estado: form.estado,
-    };
+    codigo: form.codigo.trim(),
+    nombre: form.nombre.trim(),
+    descripcion: form.descripcion.trim() || null,
+
+    categoria_id: form.categoria_id || null,
+    marca_id: form.marca_id || null,
+    proveedor_id: form.proveedor_id || null,
+
+    precio_compra: Number(form.precio_compra),
+    precio_venta: Number(form.precio_venta),
+
+    stock: Number(form.stock),
+    stock_minimo: Number(form.stock_minimo),
+
+    estado: form.estado
+};
 
     let error;
     if (editing) {
@@ -180,75 +200,122 @@ export default function ProductosPage() {
     }
   };
 
-  const columns = [
-    {
-      key: 'codigo',
-      label: 'Código',
-      sortable: true,
-      render: (row) => <span className="font-mono text-xs font-medium text-gray-700">{row.codigo}</span>,
-    },
-    {
-      key: 'nombre',
-      label: 'Nombre',
-      sortable: true,
-      render: (row) => (
-        <div>
-          <p className="font-medium text-gray-900">{row.nombre}</p>
-          {row.descripcion && <p className="text-xs text-gray-400 truncate max-w-xs">{row.descripcion}</p>}
-        </div>
-      ),
-    },
-    { key: 'categoria', label: 'Categoría', render: (row) => row.categoria || <span className="text-gray-400">—</span> },
-    { key: 'marca', label: 'Marca', render: (row) => row.marca || <span className="text-gray-400">—</span> },
-    {
-      key: 'precio_compra',
-      label: 'P. Compra',
-      render: (row) => formatCurrency(row.precio_compra),
-    },
-    {
-      key: 'precio_venta',
-      label: 'P. Venta',
-      render: (row) => formatCurrency(row.precio_venta),
-    },
-    {
-      key: 'stock_actual',
-      label: 'Stock',
-      render: (row) => (
-        <span className={`font-semibold ${row.stock_actual <= 0 ? 'text-red-600' : row.stock_actual <= 5 ? 'text-amber-600' : 'text-gray-900'}`}>
-          {row.stock_actual}
-        </span>
-      ),
-    },
-    {
-      key: 'estado',
-      label: 'Estado',
-      render: (row) => (
-        <Badge tone={row.estado === 'activo' ? 'success' : 'neutral'}>
-          {row.estado === 'activo' ? 'Activo' : 'Inactivo'}
-        </Badge>
-      ),
-    },
-    {
-      key: 'actions',
-      label: '',
-      render: (row) => (
-        <div className="flex gap-1 justify-end">
-          <button
-            onClick={(e) => { e.stopPropagation(); openEdit(row); }}
-            className="p-1.5 rounded-lg text-gray-400 hover:bg-blue-50 hover:text-blue-600 transition-colors"
-          >
-            <Pencil className="w-4 h-4" />
-          </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); handleDeleteClick(row); }}
-            className="p-1.5 rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-600 transition-colors"
-          >
-            <Trash2 className="w-4 h-4" />
-          </button>
-        </div>
-      ),
-    },
-  ];
+const columns = [
+  {
+    key: 'codigo',
+    label: 'Código',
+    sortable: true,
+    render: (row) => (
+      <span className="font-mono text-xs font-medium text-gray-700">
+        {row.codigo}
+      </span>
+    ),
+  },
+  {
+    key: 'nombre',
+    label: 'Nombre',
+    sortable: true,
+    render: (row) => (
+      <div>
+        <p className="font-medium text-gray-900">{row.nombre}</p>
+        {row.descripcion && (
+          <p className="text-xs text-gray-400">
+            {row.descripcion}
+          </p>
+        )}
+      </div>
+    ),
+  },
+
+  {
+    key: 'categoria',
+    label: 'Categoría',
+    render: (row) =>
+      row.categoria || <span className="text-gray-400">—</span>,
+  },
+
+  {
+    key: 'marca',
+    label: 'Marca',
+    render: (row) =>
+      row.marca || <span className="text-gray-400">—</span>,
+  },
+
+  {
+    key: 'proveedor',
+    label: 'Proveedor',
+    render: (row) =>
+      row.proveedor || <span className="text-gray-400">—</span>,
+  },
+
+  {
+    key: 'precio_compra',
+    label: 'P. Compra',
+    render: (row) => formatCurrency(row.precio_compra),
+  },
+
+  {
+    key: 'precio_venta',
+    label: 'P. Venta',
+    render: (row) => formatCurrency(row.precio_venta),
+  },
+
+  {
+    key: 'stock_actual',
+    label: 'Stock',
+    render: (row) => (
+      <span
+        className={`font-semibold ${
+          row.stock_actual <= 0
+            ? "text-red-600"
+            : row.stock_actual <= 5
+            ? "text-amber-600"
+            : "text-gray-900"
+        }`}
+      >
+        {row.stock_actual}
+      </span>
+    ),
+  },
+
+  {
+    key: 'estado',
+    label: 'Estado',
+    render: (row) => (
+      <Badge tone={row.estado === "activo" ? "success" : "neutral"}>
+        {row.estado === "activo" ? "Activo" : "Inactivo"}
+      </Badge>
+    ),
+  },
+
+  {
+    key: 'actions',
+    label: '',
+    render: (row) => (
+      <div className="flex gap-1 justify-end">
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            openEdit(row);
+          }}
+          className="p-1.5 rounded-lg text-gray-400 hover:bg-blue-50 hover:text-blue-600"
+        >
+          <Pencil className="w-4 h-4" />
+        </button>
+
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            handleDeleteClick(row);
+          }}
+          className="p-1.5 rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-600"
+        >
+          <Trash2 className="w-4 h-4" />
+        </button>
+      </div>
+    ),
+  },
+];
 
   return (
     <div>
@@ -328,23 +395,65 @@ export default function ProductosPage() {
               onChange={(e) => setForm({ ...form, precio_venta: e.target.value })}      
             />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Select
-              label="Categoría"
-              value={form.categoria_id}
-              onChange={(e) => setForm({ ...form, categoria_id: e.target.value })}
-            >
-              <option value="">Sin categoría</option>
-              {categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-            </Select>
-            <Select
-              label="Marca"
-              value={form.marca_id}
-              onChange={(e) => setForm({ ...form, marca_id: e.target.value })}
-            >
-              <option value="">Sin marca</option>
-              {marcas.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
-            </Select>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+
+              <Select
+                  label="Categoría"
+                  value={form.categoria_id}
+                  onChange={(e) =>
+                      setForm({
+                          ...form,
+                          categoria_id: e.target.value
+                      })
+                  }
+              >
+                  <option value="">Sin categoría</option>
+
+                  {categorias.map((c) => (
+                      <option key={c.id} value={c.id}>
+                          {c.nombre}
+                      </option>
+                  ))}
+              </Select>
+
+              <Select
+                  label="Marca"
+                  value={form.marca_id}
+                  onChange={(e) =>
+                      setForm({
+                          ...form,
+                          marca_id: e.target.value
+                      })
+                  }
+              >
+                  <option value="">Sin marca</option>
+
+                  {marcas.map((m) => (
+                      <option key={m.id} value={m.id}>
+                          {m.nombre}
+                      </option>
+                  ))}
+              </Select>
+
+              <Select
+                  label="Proveedor"
+                  value={form.proveedor_id}
+                  onChange={(e) =>
+                      setForm({
+                          ...form,
+                          proveedor_id: e.target.value
+                      })
+                  }
+              >
+                  <option value="">Sin proveedor</option>
+
+                  {proveedores.map((p) => (
+                      <option key={p.id} value={p.id}>
+                          {p.nombre}
+                      </option>
+                  ))}
+              </Select>
+
           </div>
           <Select
             label="Estado"

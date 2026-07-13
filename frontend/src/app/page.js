@@ -173,7 +173,7 @@ useEffect(() => {
                     <p className="text-sm font-medium text-gray-900 truncate">{p.nombre}</p>
                     <p className="text-xs text-gray-400 font-mono">{p.codigo}</p>
                   </div>
-                  <StatusBadge tone={p.stock_actual <= 0 ? 'danger' : 'warning'}>{p.stock_actual} u.</StatusBadge>
+                  <StatusBadge tone={p.stock <= 0 ? 'danger' : 'warning'}>{p.stock} u.</StatusBadge>
                 </div>
               ))
             )}

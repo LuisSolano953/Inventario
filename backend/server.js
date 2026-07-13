@@ -83,18 +83,25 @@ app.get('/api/productos', async (req, res) => {
 
     const [rows] = await pool.query(`
       SELECT
-        p.*,
-        c.nombre AS categoria,
-        m.nombre AS marca
-      FROM productos p
-      LEFT JOIN categoria c
-        ON c.id = p.categoria_id
-      LEFT JOIN marcas m
-        ON m.id = p.marca_id
-      ORDER BY p.nombre
-    `);
+          p.*,
 
-    console.log(rows);
+          c.nombre AS categoria,
+          m.nombre AS marca,
+          pr.nombre AS proveedor
+
+      FROM productos p
+
+      LEFT JOIN categoria c
+          ON c.id = p.categoria_id
+
+      LEFT JOIN marcas m
+          ON m.id = p.marca_id
+
+      LEFT JOIN proveedores pr
+          ON pr.id = p.proveedor_id
+
+      ORDER BY p.nombre ASC
+    `);
 
     res.json(rows);
 
@@ -179,109 +186,124 @@ app.delete('/api/marcas/:id', async (req, res) => {
     await pool.query('ALTER TABLE productos ADD COLUMN precio_venta DECIMAL(10,2) NOT NULL DEFAULT 0');
   } catch (e) { /* column may already exist */ }
   try {
-    await pool.query('ALTER TABLE productos ADD COLUMN stock_actual INT NOT NULL DEFAULT 0');
+    await pool.query('ALTER TABLE productos ADD COLUMN stock INT NOT NULL DEFAULT 0');
   } catch (e) { /* column may already exist */ }
 })();
 
 app.post('/api/productos', async (req, res) => {
-  console.log(req.body);
-  try {
+
 
     const {
-  codigo,
-  nombre,
-  descripcion,
-  marca_id,
-  categoria_id,
-  precio_compra,
-  precio_venta,
-  stock_actual,
-  estado
-} = req.body;
+        codigo,
+        nombre,
+        descripcion,
+        categoria_id,
+        marca_id,
+        proveedor_id,
+        precio_compra,
+        precio_venta,
+        stock,
+        stock_minimo,
+        estado
+    } = req.body;
 
     const id = uuidv4();
 
-    await pool.query(`
-    INSERT INTO productos (
+    const sql = `
+INSERT INTO productos(
+id,
+codigo,
+nombre,
+descripcion,
+categoria_id,
+marca_id,
+proveedor_id,
+precio_compra,
+precio_venta,
+stock,
+stock_minimo,
+estado
+)
+VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+`;
+
+    const valores = [
         id,
         codigo,
         nombre,
         descripcion,
-        marca_id,
-        categoria_id,
-        precio_compra,
-        precio_venta,
-        stock_actual,
-        estado
-    )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `,[
-        id,
-        codigo,
-        nombre,
-        descripcion,
-        marca_id || null,
         categoria_id || null,
+        marca_id || null,
+        proveedor_id || null,
         precio_compra || 0,
         precio_venta || 0,
-        stock_actual || 0,
+        stock || 0,
+        stock_minimo || 5,
         estado
-    ]);
+    ];
 
-    res.json({
-      id,
-      codigo,
-      nombre,
-      marca_id,
-      categoria_id,
-      precio_compra,
-      precio_venta,
-      stock_actual,
-      estado
-    });
 
-  } catch(err){
-    handleError(res, err);
-  }
+    try {
+
+        await pool.query(sql, valores);
+
+        res.json({ ok: true });
+
+    } catch(err){
+
+        console.log(err);
+
+        handleError(res,err);
+
+    }
+
 });
 app.put('/api/productos/:id', async (req, res) => {
   try {
     const { id } = req.params;
 
-    const {
-        codigo,
-        nombre,
-        descripcion,
-        marca_id,
-        categoria_id,
-        precio_compra,
-        precio_venta,
-        stock_actual,
-        estado
-    } = req.body;
+const {
+    codigo,
+    nombre,
+    descripcion,
+    categoria_id,
+    marca_id,
+    proveedor_id,
+    precio_compra,
+    precio_venta,
+    stock,
+    stock_minimo,
+    estado
+} = req.body;
 
-    await pool.query(`
+      await pool.query(
+    `
     UPDATE productos
     SET
         codigo=?,
         nombre=?,
         descripcion=?,
-        marca_id=?,
         categoria_id=?,
+        marca_id=?,
+        proveedor_id=?,
         precio_compra=?,
         precio_venta=?,
-        stock_actual=?,
+        stock=?,
+        stock_minimo=?,
         estado=?
     WHERE id=?
-    `,[
+    `,
+    [
         codigo,
         nombre,
         descripcion,
-        marca_id || null,
         categoria_id || null,
+        marca_id || null,
+        proveedor_id || null,
         precio_compra || 0,
         precio_venta || 0,
-        stock_actual || 0,
+        stock || 0,
+        stock_minimo || 5,
         estado,
         id
     ]);
@@ -294,7 +316,7 @@ app.put('/api/productos/:id', async (req, res) => {
       categoria_id,
       precio_compra: precio_compra || 0,
       precio_venta: precio_venta || 0,
-      stock_actual: stock_actual || 0,
+      stock: stock || 0,
       estado
     });
 
