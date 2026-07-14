@@ -73,7 +73,7 @@ function createBuilder(table) {
     select(fields = "*") {
       _selectFields = fields;
       _method = "GET";
-      return exec();
+      return this; // allow chaining before awaiting
     },
     insert(payload) {
       _payload = payload;
@@ -103,15 +103,12 @@ function createBuilder(table) {
       return this;
     },
     // Allow awaiting the builder after configuration (e.g., after update+eq)
-    async then(resolve, reject) {
-      const result = await exec();
-      if (result.error) reject ? reject(result) : undefined;
-      else resolve ? resolve(result) : undefined;
+    then(onFulfilled, onRejected) {
+      return exec().then(onFulfilled, onRejected);
     },
     // For compatibility with destructuring { data, error } = await builder
-    async catch(reject) {
-      const result = await exec();
-      if (result.error) reject(result);
+    catch(onRejected) {
+      return exec().catch(onRejected);
     },
   };
   return builder;

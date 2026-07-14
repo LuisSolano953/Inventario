@@ -35,8 +35,14 @@ useEffect(() => {
       const data = await res.json();
 
       setStats(data.stats);
-      setRecent(data.recent);
-      setLowStock(data.lowStock);
+
+setRecent(
+  data.ultimasCompras || []
+);
+
+setLowStock(
+  data.productosBajoStock || []
+);
 
     } catch (error) {
       console.error(error);

@@ -5,29 +5,72 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   Package,
-  Tags,
+  Tag,
   Award,
   Truck,
-  ArrowDownCircle,
-  ArrowUpCircle,
-  Users,
+  ShoppingCart,
+  ClipboardList,
+  History,
   FileText,
-  Settings,
   Wrench,
 } from "lucide-react";
 
 const menu = [
-  { title: "Inicio", href: "/", icon: LayoutDashboard },
-  { title: "Productos", href: "/productos", icon: Package },
-  { title: "Categorías", href: "/categorias", icon: Tags },
-  { title: "Marcas", href: "/marcas", icon: Award },
-  { title: "Proveedores", href: "/proveedores", icon: Truck },
-  { title: "Movimiento", href: "/movimiento", icon: ArrowDownCircle },
-  { title: "Detalle Movimiento", href: "/detalle-movimiento", icon: ArrowUpCircle },
-  { title: "Usuarios", href: "/usuarios", icon: Users },
-  { title: "Reportes", href: "/reportes", icon: FileText },
-  { title: "Configuración", href: "/configuracion", icon: Settings },
+  {
+    title: "Inicio",
+    href: "/",
+    icon: LayoutDashboard,
+  },
+
+  {
+    title: "Productos",
+    href: "/productos",
+    icon: Package,
+  },
+
+  {
+    title: "Categorías",
+    href: "/categorias",
+    icon: Tag,
+  },
+
+  {
+    title: "Marcas",
+    href: "/marcas",
+    icon: Award,
+  },
+
+  {
+    title: "Proveedores",
+    href: "/proveedores",
+    icon: Truck,
+  },
+
+  {
+    title: "Entradas",
+    href: "/entradas",
+    icon: ClipboardList,
+  },
+
+  {
+    title: "Ventas",
+    href: "/ventas",
+    icon: ShoppingCart,
+  },
+
+  {
+    title: "Historial de ventas",
+    href: "/ventas/historial-ventas",
+    icon: History,
+  },
+
+  {
+    title: "Reportes",
+    href: "/reportes",
+    icon: FileText,
+  },
 ];
+
 
 export default function Sidebar() {
   const pathname = usePathname();
@@ -43,15 +86,16 @@ export default function Sidebar() {
 
         <div>
           <h1 className="text-lg font-bold">
-            Inventario
+            Taller de Repuestos
           </h1>
 
           <p className="text-xs text-slate-400">
-            Sistema de Gestión
+            Sistema de Inventario
           </p>
         </div>
 
       </div>
+
 
       <nav className="flex-1 p-4 space-y-2">
 
@@ -75,7 +119,11 @@ export default function Sidebar() {
 
               <Icon
                 size={21}
-                className={active ? "text-white" : "text-slate-400 group-hover:text-blue-400"}
+                className={
+                  active
+                    ? "text-white"
+                    : "text-slate-400 group-hover:text-blue-400"
+                }
               />
 
               <span className="font-medium">
@@ -88,6 +136,7 @@ export default function Sidebar() {
         })}
 
       </nav>
+
 
       <div className="border-t border-slate-700 p-5">
 
