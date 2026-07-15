@@ -21,7 +21,7 @@ export const EntradasService = {
       LEFT JOIN proveedores p 
         ON p.id = m.proveedor_id
       WHERE m.tipo = 'entrada'
-      ORDER BY m.fecha DESC, m.created_at DESC
+     ORDER BY m.fecha DESC, m.numero DESC
     `);
 
     return rows;
@@ -132,35 +132,39 @@ async crear(data) {
     // CREAR MOVIMIENTO
     // IMPORTANTE:
     // proveedor_id NO EXISTE EN movimientos
-    await conn.query(
-      `
-      INSERT INTO movimientos
-      (
-        id,
-        numero,
-        tipo,
-        fecha,
-        observacion,
-        total
-      )
-      VALUES
-      (
-        ?,
-        ?,
-        'entrada',
-        ?,
-        ?,
-        ?
-      )
-      `,
-      [
-        movimientoId,
-        numero,
-        fecha || new Date(),
-        observacion || null,
-        totalGeneral
-      ]
-    );
+     // CREAR MOVIMIENTO
+await conn.query(
+  `
+  INSERT INTO movimientos
+  (
+    id,
+    numero,
+    tipo,
+    fecha,
+    observacion,
+    total,
+    proveedor_id
+  )
+  VALUES
+  (
+    ?,
+    ?,
+    'entrada',
+    ?,
+    ?,
+    ?,
+    ?
+  )
+  `,
+  [
+    movimientoId,
+    numero,
+    fecha || new Date(),
+    observacion || null,
+    totalGeneral,
+    proveedor_id
+  ]
+);
 
 
 

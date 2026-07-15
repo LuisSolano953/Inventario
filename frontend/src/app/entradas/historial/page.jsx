@@ -8,6 +8,7 @@ import DataTable from "@/components/ui/DataTable";
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import ExportFacturaPDF from "@/components/historial/ExportFacturaPDF";
 import { useToast } from "@/components/ui/Toats";
 
 const formatCurrency = (n) =>
@@ -17,6 +18,7 @@ export default function HistorialEntradasPage() {
   const toast = useToast();
 
   const [entradas, setEntradas] = useState([]);
+  const [proveedores, setProveedores] = useState([]);
   const [loading, setLoading] = useState(true);
 
   // Detail modal states
@@ -32,8 +34,12 @@ export default function HistorialEntradasPage() {
   const cargarEntradas = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await api.get("/entradas");
-      setEntradas(data || []);
+      const [entradasData, proveedoresData] = await Promise.all([
+        api.get("/entradas"),
+        api.get("/proveedores")
+      ]);
+      setEntradas(entradasData || []);
+      setProveedores(proveedoresData || []);
     } catch (err) {
       toast.error(err.message || "Error al cargar el historial de compras");
     } finally {
@@ -102,7 +108,7 @@ export default function HistorialEntradasPage() {
             </div>
             <div class="info-box">
               <strong>Proveedor:</strong> ${entrada.proveedor || "Sin proveedor"}<br/>
-              <strong>Observación:</strong> ${entrada.observacion || "Sin observaciones"}
+              <strong>Observación:</strong> ${entrada.******** || "Sin ********es"}
             </div>
           </div>
           <table>
@@ -205,9 +211,9 @@ export default function HistorialEntradasPage() {
       render: (row) => <span className="font-black text-slate-900">{formatCurrency(row.total)}</span>
     },
     {
-      key: "observacion",
+      key: ********,
       label: "Observación",
-      render: (row) => <span className="text-xs text-slate-400 truncate max-w-xs block">{row.observacion || <span className="italic">—</span>}</span>
+      render: (row) => <span className="text-xs text-slate-400 truncate max-w-xs block">{row.******** || <span className="italic">—</span>}</span>
     },
     {
       key: "actions",
@@ -242,10 +248,13 @@ export default function HistorialEntradasPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Historial de Compras"
-        subtitle="Registro de facturas recibidas de proveedores e ingresos de stock"
-      />
+      <div className="flex items-center justify-between">
+        <PageHeader
+          title="Historial de Compras"
+          subtitle="Registro de facturas recibidas de proveedores e ingresos de stock"
+        />
+        <ExportFacturaPDF entradas={entradas} proveedores={proveedores} />
+      </div>
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm">
         <DataTable
@@ -281,7 +290,7 @@ export default function HistorialEntradasPage() {
               </div>
               <div className="col-span-2 border-t border-slate-200/60 pt-2 mt-2">
                 <p className="text-slate-400 font-semibold uppercase text-[10px] tracking-wider">Observación</p>
-                <p className="font-medium text-slate-700">{selectedEntrada?.observacion || "Sin observación registrada"}</p>
+                <p className="font-medium text-slate-700">{selectedEntrada?.******** || "Sin observación registrada"}</p>
               </div>
             </div>
 

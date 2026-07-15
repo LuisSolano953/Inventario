@@ -57,23 +57,114 @@ export default function CategoriasPage() {
 
   const handleSave = async (e) => {
     e?.preventDefault();
-    if (!form.nombre.trim()) { toast.error('El nombre es obligatorio'); return; }
-    setSaving(true);
-    const payload = { nombre: form.nombre.trim(), descripcion: form.descripcion.trim() || null };
-    let error;
-    if (editing) {
-      const { error: err } = await api.updateCategory(editing.id, payload);
-      error = err;
-    } else {
-      const { error: err } = await api.createCategory(payload);
-      error = err;
+
+
+    if (!form.nombre.trim()) {
+        toast.error("El nombre es obligatorio");
+        return;
     }
+
+
+
+    // Normalizar categoría a mayúsculas
+    const nombreCategoria = form.nombre
+        .trim()
+        .toUpperCase();
+
+
+
+    // Validar si ya existe
+    const existe = data.some(
+        categoria =>
+            categoria.nombre.toUpperCase() === nombreCategoria &&
+            categoria.id !== editing?.id
+    );
+
+
+
+    if (existe) {
+        toast.error(`La categoría "${nombreCategoria}" ya existe`);
+        return;
+    }
+
+
+
+    setSaving(true);
+
+
+
+    const payload = {
+
+        nombre: nombreCategoria,
+
+        descripcion:
+            form.descripcion.trim() || null
+
+    };
+
+
+
+    let error;
+
+
+
+    if (editing) {
+
+
+        const { error: err } =
+            await api.updateCategory(
+                editing.id,
+                payload
+            );
+
+        error = err;
+
+
+    } else {
+
+
+        const { error: err } =
+            await api.createCategory(
+                payload
+            );
+
+        error = err;
+
+
+    }
+
+
+
+
     setSaving(false);
-    if (error) { toast.error('Error al guardar'); return; }
-    toast.success(editing ? 'Categoría actualizada' : 'Categoría creada');
+
+
+
+    if (error) {
+
+        toast.error("Error al guardar");
+
+        return;
+
+    }
+
+
+
+    toast.success(
+        editing 
+        ? "Categoría actualizada"
+        : "Categoría creada"
+    );
+
+
+
     setModalOpen(false);
+
+    setForm(emptyForm);
+
     fetchData();
-  };
+
+};
 
   const handleDeleteClick = async (row) => {
     // Count products belonging to this category via API

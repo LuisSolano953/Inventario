@@ -61,27 +61,97 @@ export default function MarcasPage() {
 
   const handleSave = async e => {
     e?.preventDefault();
+
     if (!form.nombre.trim()) {
-      toast.error("El nombre es obligatorio");
-      return;
+        toast.error("El nombre es obligatorio");
+        return;
     }
+
+
+    // Normalizar nombre de marca
+    const nombreMarca = form.nombre
+        .trim()
+        .toUpperCase();
+
+
+
+    // Validar duplicados
+    const existe = data.some(
+        marca =>
+            marca.nombre.toUpperCase() === nombreMarca &&
+            marca.id !== editing?.id
+    );
+
+
+    if (existe) {
+        toast.error(`La marca "${nombreMarca}" ya existe`);
+        return;
+    }
+
+
+
     setSaving(true);
-    const payload = { nombre: form.nombre.trim(), descripcion: form.descripcion.trim() || null };
+
+
+    const payload = {
+        nombre: nombreMarca,
+        descripcion: form.descripcion.trim() || null
+    };
+
+
     try {
-      if (editing) {
-        await api.put(`/marcas/${editing.id}`, payload);
-      } else {
-        await api.post("/marcas", payload);
-      }
-      toast.success(editing ? "Marca actualizada" : "Marca creada");
-      setModalOpen(false);
-      fetchData();
+
+
+        if (editing) {
+
+            await api.put(
+                `/marcas/${editing.id}`,
+                payload
+            );
+
+
+        } else {
+
+
+            await api.post(
+                "/marcas",
+                payload
+            );
+
+
+        }
+
+
+        toast.success(
+            editing 
+            ? "Marca actualizada"
+            : "Marca creada"
+        );
+
+
+        setModalOpen(false);
+
+        setForm(emptyForm);
+
+        fetchData();
+
+
+
     } catch (err) {
-      toast.error(err.message || "Error al guardar");
+
+
+        toast.error(
+            err.message || "Error al guardar"
+        );
+
+
     } finally {
-      setSaving(false);
+
+        setSaving(false);
+
     }
-  };
+
+};
 
   const handleDeleteClick = async row => {
     try {

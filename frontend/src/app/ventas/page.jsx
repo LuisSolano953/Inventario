@@ -43,6 +43,10 @@ export default function VentasPage() {
   const [busqueda, setBusqueda] = useState("");
 
   const [saving, setSaving] = useState(false);
+  const [ventas, setVentas] = useState([]);
+const [pagina, setPagina] = useState(1);
+
+const registrosPorPagina = 10;
 
 const cargarProductos = async () => {
   try {
@@ -63,10 +67,65 @@ const cargarProductos = async () => {
     setLoading(false);
   }
 };
+const cargarVentas = async () => {
 
+try {
+
+const response = await api.get("/ventas");
+
+
+console.log("VENTAS:", response);
+
+
+// ordenar de la más reciente a la más antigua
+
+const ordenadas = response.sort(
+(a,b)=>
+new Date(b.fecha) - new Date(a.fecha)
+);
+
+
+setVentas(
+Array.isArray(ordenadas)
+? ordenadas
+: []
+);
+
+
+}
+catch(error){
+
+console.error(error);
+
+toast.error("Error cargando ventas");
+
+}
+
+};
+
+const inicio =
+(pagina - 1) * registrosPorPagina;
+
+
+const ventasPagina =
+ventas.slice(
+inicio,
+inicio + registrosPorPagina
+);
+
+
+
+const totalPaginas =
+Math.ceil(
+ventas.length / registrosPorPagina
+);
 
 useEffect(() => {
-  cargarProductos();
+
+cargarProductos();
+
+cargarVentas();
+
 }, []);
 
 
@@ -125,7 +184,20 @@ const productosDisponibles = useMemo(() => {
 
     toast.success(`${producto.nombre} agregado`);
   };
+    const formatDate = (fecha) => {
 
+    if(!fecha) return "-";
+
+    return new Intl.DateTimeFormat(
+    "es-CO",
+    {
+    year:"numeric",
+    month:"2-digit",
+    day:"2-digit"
+    }
+    ).format(new Date(fecha));
+
+    };
   const actualizarItem = (id, campo, valor) => {
     setItems(
       items.map((item) => {
@@ -202,7 +274,11 @@ const productosDisponibles = useMemo(() => {
 
       setItems([]);
 
+      setPagina(1);
+
       cargarProductos();
+
+      cargarVentas();
     } catch (error) {
       toast.error(error.message || "Error registrando venta");
     } finally {
@@ -219,23 +295,23 @@ const productosDisponibles = useMemo(() => {
 
       <div
         className="
-bg-white
-rounded-xl
-border
-border-slate-200
-p-6
-shadow-sm
-space-y-4
-"
+        bg-white
+        rounded-xl
+        border
+        border-slate-200
+        p-6
+        shadow-sm
+        space-y-4
+        "
       >
         <div
           className="
-flex
-items-center
-gap-2
-pb-3
-border-b
-"
+          flex
+          items-center
+          gap-2
+          pb-3
+          border-b
+          "
         >
           <FileText className="w-5 h-5 text-blue-600" />
 
@@ -244,18 +320,18 @@ border-b
 
         <div
           className="
-grid
-grid-cols-1
-md:grid-cols-3
-gap-6
-"
+          grid
+          grid-cols-1
+          md:grid-cols-3
+          gap-6
+          "
         >
          <Input
-  label="Cliente *"
-  placeholder="Nombre del cliente"
-  value={cliente}
-  onChange={(e) => setCliente(e.target.value)}
-/>
+          label="Cliente *"
+          placeholder="Nombre del cliente"
+          value={cliente}
+          onChange={(e) => setCliente(e.target.value)}
+        />
 
           <Input
             label="Fecha"
@@ -274,21 +350,21 @@ gap-6
       </div>
 
       <div
-        className="
-bg-white
-rounded-xl
-border
-shadow-sm
-overflow-hidden
-"
+                className="
+        bg-white
+        rounded-xl
+        border
+        shadow-sm
+        overflow-hidden
+        "
       >
         <div
           className="
-p-6
-flex
-justify-between
-bg-slate-50
-"
+          p-6
+          flex
+          justify-between
+          bg-slate-50
+          "
         >
           <h3 className="font-bold">Productos vendidos</h3>
 
@@ -376,12 +452,12 @@ bg-slate-50
 
         <div
           className="
-p-6
-flex
-justify-between
-items-center
-bg-slate-50
-"
+            p-6
+            flex
+            justify-between
+            items-center
+            bg-slate-50
+            "
         >
           <div>
             Total venta
@@ -409,19 +485,19 @@ bg-slate-50
 
         <div
           className="
-mt-4
-max-h-80
-overflow-y-auto
-"
+          mt-4
+          max-h-80
+          overflow-y-auto
+          "
         >
           {productosDisponibles.map((p) => (
             <div
               key={p.id}
               className="
-p-3
-border-b
-cursor-pointer
-hover:bg-slate-50
+              p-3
+              border-b
+              cursor-pointer
+              hover:bg-slate-50
 "
               onClick={() => agregarProducto(p)}
             >
@@ -437,6 +513,222 @@ hover:bg-slate-50
           ))}
         </div>
       </Modal>
+      <div className="
+bg-white
+rounded-xl
+border
+shadow-sm
+overflow-hidden
+">
+
+
+<div className="
+p-5
+flex
+justify-between
+items-center
+">
+
+<h2 className="font-bold text-lg">
+Historial de ventas
+</h2>
+
+
+<span className="text-sm text-gray-500">
+Total registros: {ventas.length}
+</span>
+
+
+</div>
+
+
+
+
+<table className="w-full text-sm">
+
+
+<thead className="bg-slate-100">
+
+<tr>
+
+<th className="p-4 text-left">
+Número
+</th>
+
+
+<th>
+Cliente
+</th>
+
+
+<th>
+Fecha
+</th>
+
+
+<th>
+Total
+</th>
+
+
+</tr>
+
+</thead>
+
+
+
+<tbody>
+
+
+{
+ventasPagina.length === 0 ? (
+
+<tr>
+
+<td
+colSpan="4"
+className="p-8 text-center text-gray-400"
+>
+
+No hay ventas registradas
+
+</td>
+
+</tr>
+
+
+)
+
+:
+
+ventasPagina.map((venta)=>(
+
+
+<tr
+key={venta.id}
+className="border-t"
+>
+
+
+<td className="p-4 font-bold">
+{venta.numero || "-"}
+</td>
+
+
+
+<td>
+{venta.cliente || "Sin cliente"}
+</td>
+
+
+
+<td>
+
+{formatDate(venta.fecha)}
+</td>
+
+
+
+<td className="font-bold">
+
+{
+formatCurrency(
+venta.total
+)
+}
+
+</td>
+
+
+
+</tr>
+
+
+))
+
+
+}
+
+
+</tbody>
+
+
+</table>
+
+
+
+
+<div className="
+p-4
+flex
+justify-center
+gap-3
+">
+
+
+<button
+
+disabled={pagina===1}
+
+onClick={()=>setPagina(pagina-1)}
+
+className="
+px-4
+py-2
+border
+rounded-lg
+disabled:opacity-50
+"
+
+>
+
+Anterior
+
+</button>
+
+
+
+
+<span className="
+px-4
+py-2
+bg-slate-100
+rounded-lg
+">
+
+{pagina} / {totalPaginas}
+
+</span>
+
+
+
+
+<button
+
+disabled={pagina===totalPaginas}
+
+onClick={()=>setPagina(pagina+1)}
+
+className="
+px-4
+py-2
+border
+rounded-lg
+disabled:opacity-50
+"
+
+>
+
+Siguiente
+
+</button>
+
+
+</div>
+
+
+</div>
     </div>
+    
   );
 }
