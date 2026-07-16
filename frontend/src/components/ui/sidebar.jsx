@@ -21,29 +21,26 @@ const menu = [
     href: "/",
     icon: LayoutDashboard,
   },
-
-  {
-    title: "Productos",
-    href: "/productos",
-    icon: Package,
-  },
-
   {
     title: "Categorías",
     href: "/categorias",
     icon: Tag,
   },
-
   {
     title: "Marcas",
     href: "/marcas",
     icon: Award,
   },
-
-  {
+   {
     title: "Proveedores",
     href: "/proveedores",
     icon: Truck,
+  },
+
+  {
+    title: "Productos",
+    href: "/productos",
+    icon: Package,
   },
 
   {
