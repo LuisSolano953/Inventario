@@ -1,6 +1,5 @@
-import { createContext, useContext, useState, useCallback } from 'react';
-import { CheckCircle, XCircle, Info, X } from 'lucide-react';
-import { useRef } from 'react';
+import { createContext, useContext, useState, useCallback, useRef } from "react";
+import { CheckCircle, XCircle, Info, X } from "lucide-react";
 
 const ToastContext = createContext(null);
 
@@ -12,83 +11,104 @@ export function ToastProvider({ children }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const show = useCallback(
-(message, type = 'info', duration = 3500) => {
+  const show = useCallback((message, type = "info", duration = 5000) => {
+    const key = `${type}-${message}`;
 
-  // Si este mensaje ya salió antes, no lo vuelve a mostrar
-  const key = `${type}-${message}`;
+    // Evita mostrar el mismo mensaje varias veces seguidas
+    if (shownToasts.current.has(key)) return;
 
-  if (shownToasts.current.has(key)) {
-    return;
-  }
+    shownToasts.current.add(key);
 
-  shownToasts.current.add(key);
+    const id = Date.now() + Math.random();
 
+    setToasts([
+      {
+        id,
+        message,
+        type,
+      },
+    ]);
 
-  const id = Date.now() + Math.random();
-
-  setToasts([
-    {
-      id,
-      message,
-      type
+    if (duration > 0) {
+      setTimeout(() => {
+        dismiss(id);
+        shownToasts.current.delete(key);
+      }, duration);
     }
-  ]);
+  }, [dismiss]);
 
-
-  if (duration > 0) {
-    setTimeout(() => {
-      setToasts([]);
-    }, duration);
-  }
-
-},
-[]
-);
   const toast = {
-    success: (msg) => show(msg, 'success'),
-    error: (msg) => show(msg, 'error'),
-    info: (msg) => show(msg, 'info'),
+    success: (msg) => show(msg, "success"),
+    error: (msg) => show(msg, "error"),
+    info: (msg) => show(msg, "info"),
   };
 
   const icons = {
-    success: <CheckCircle className="w-5 h-5 text-emerald-600" />,
-    error: <XCircle className="w-5 h-5 text-red-600" />,
-    info: <Info className="w-5 h-5 text-blue-600" />,
+    success: <CheckCircle className="w-16 h-16 text-green-500" />,
+    error: <XCircle className="w-16 h-16 text-red-500" />,
+    info: <Info className="w-16 h-16 text-blue-500" />,
   };
 
-  const borders = {
-    success: 'border-l-emerald-500',
-    error: 'border-l-red-500',
-    info: 'border-l-blue-500',
+  const titles = {
+    success: "Operación exitosa",
+    error: "Ha ocurrido un error",
+    info: "Información",
+  };
+
+  const colors = {
+    success: "bg-green-500",
+    error: "bg-red-500",
+    info: "bg-blue-500",
   };
 
   return (
     <ToastContext.Provider value={toast}>
       {children}
-      <div className="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 max-w-sm">
-        {toasts.map((t) => (
-          <div
-            key={t.id}
-            className={`flex items-start gap-3 bg-white rounded-xl shadow-lg border border-gray-100 border-l-4 ${borders[t.type]} px-4 py-3 animate-slide-in`}
-          >
-            {icons[t.type]}
-            <p className="text-sm text-gray-700 flex-1 leading-snug">{t.message}</p>
-            <button
-              onClick={() => dismiss(t.id)}
-              className="text-gray-400 hover:text-gray-600 transition-colors"
+
+      {toasts.length > 0 && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40 backdrop-blur-sm">
+          {toasts.map((t) => (
+            <div
+              key={t.id}
+              className="relative w-[420px] max-w-[90%] overflow-hidden rounded-2xl bg-white shadow-2xl animate-scale-in"
             >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        ))}
-      </div>
+              {/* Barra superior */}
+              <div className={`h-2 ${colors[t.type]}`} />
+
+              {/* Botón cerrar */}
+              <button
+                onClick={() => dismiss(t.id)}
+                className="absolute top-4 right-4 text-gray-400 transition hover:text-black"
+              >
+                <X size={22} />
+              </button>
+
+              {/* Contenido */}
+              <div className="flex flex-col items-center p-8 text-center">
+                <div className="mb-5">{icons[t.type]}</div>
+
+                <h2 className="mb-3 text-2xl font-bold">
+                  {titles[t.type]}
+                </h2>
+
+                <p className="text-gray-600 text-base">
+                  {t.message}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </ToastContext.Provider>
   );
 }
 
 export function useToast() {
   const ctx = useContext(ToastContext);
-  if (!ctx) throw new Error('useToast must be used within ToastProvider');
+
+  if (!ctx) {
+    throw new Error("useToast must be used within ToastProvider");
+  }
+
   return ctx;
 }
